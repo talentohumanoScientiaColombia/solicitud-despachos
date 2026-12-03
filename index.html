@@ -66,10 +66,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mal{border-color:var(--rojo)!important;background:var(--rojo-claro)!important}
 
 /* Filas de insumos */
-.cab-filas,.fila{display:grid;grid-template-columns:34px 225px minmax(0,1fr) 120px 56px 40px;gap:12px;align-items:start}
+.cab-filas,.fila{display:grid;grid-template-columns:34px 200px minmax(0,1fr) 104px 130px 56px 40px;gap:12px;align-items:start}
 /* Observación en una segunda línea, debajo de la orden y el insumo */
-.fila{grid-template-areas:"num orden item cant um del" ". obs obs . . .";row-gap:6px}
-.fila>.f-num{grid-area:num}.fila>.f-orden{grid-area:orden}.fila>.f-item{grid-area:item}.fila>.f-obs{grid-area:obs}.fila>.f-cant{grid-area:cant}.fila>.f-um{grid-area:um}.fila>.f-del{grid-area:del}
+.fila{grid-template-areas:"num orden item dec cant um del" ". obs obs . . . .";row-gap:6px}
+.in-dec{width:100%;border:1px solid var(--linea);border-radius:8px;padding:10px 8px;min-height:42px;background:#fff}
+.in-dec.si{border-color:#9ec5ea;background:var(--azul-claro);font-weight:600}
+.cab-filas .cen{text-align:center}
+.fila>.f-num{grid-area:num}.fila>.f-orden{grid-area:orden}.fila>.f-item{grid-area:item}.fila>.f-obs{grid-area:obs}.fila>.f-cant{grid-area:cant}.fila>.f-um{grid-area:um}.fila>.f-del{grid-area:del}.fila>.f-dec{grid-area:dec}
 .in-obs{min-height:36px!important;padding:7px 11px!important;font-size:14px;background:#fbfcfd!important}
 .cab-filas{font-size:13px;font-weight:700;color:#33475a;padding:10px 0;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);background:#f6f9fc;align-items:center;white-space:nowrap;margin:0 -18px;padding-left:18px;padding-right:18px}
 .cab-filas>span:first-child{text-align:center}
@@ -157,12 +160,21 @@ button,input,select,textarea{font:inherit;color:inherit}
   .f-titulo h1{font-size:20px}
   .campos{grid-template-columns:1fr 1fr}
 }
+/* Tablet: cada insumo como tarjeta, con la orden y el insumo en la misma línea */
+@media (min-width:641px) and (max-width:960px){
+  .cab-filas{display:none}
+  .fila{grid-template-columns:180px minmax(0,1fr) 160px 60px 40px;grid-template-areas:"num num num num del" "orden item item item item" "obs obs obs obs obs" "dec . cant um um";gap:8px 12px;border:1px solid var(--linea);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+  .f-num{display:block;width:auto;height:auto;background:none;border-radius:0;margin:0;font-size:13px}
+  .f-num::before{content:"Insumo "}
+  .f-del{justify-self:end;height:30px}
+  .m-label{display:block}
+}
 @media (max-width:640px){
   .envoltura{padding:12px}
   .tarjeta{padding:14px}
   .campos{grid-template-columns:1fr}
   .cab-filas{display:none}
-  .fila{grid-template-columns:1fr 1fr 40px;grid-template-areas:"num num del" "orden orden orden" "item item item" "obs obs obs" "cant um um";gap:8px 10px;border:1px solid var(--linea);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .fila{grid-template-columns:1fr 1fr 40px;grid-template-areas:"num num del" "orden orden orden" "item item item" "obs obs obs" "dec cant um";gap:8px 10px;border:1px solid var(--linea);border-radius:10px;padding:10px 12px;margin-bottom:10px}
   .f-num{grid-area:num;display:block;width:auto;height:auto;background:none;border-radius:0;justify-content:start;margin:0;font-size:13px}
   .f-num::before{content:"Insumo "}
   .f-orden{grid-area:orden}.f-item{grid-area:item}.f-obs{grid-area:obs}.f-um{grid-area:um}.f-cant{grid-area:cant}.f-del{grid-area:del;justify-self:end;height:30px}
@@ -220,7 +232,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <section class="tarjeta">
     <h2><span class="paso">2</span> Insumos <span class="cuenta" id="cuentaItems"></span></h2>
     <div class="nota">Cada insumo lleva su propia Orden Prod. / Norma de Reparto. Al agregar una fila se copia la orden de la fila anterior.</div>
-    <div class="cab-filas"><span>#</span><span>Orden Prod. / Norma de Reparto</span><span>Insumo (código y producto)</span><span class="der">Cantidad</span><span>U/M</span><span></span></div>
+    <div class="cab-filas"><span>#</span><span>Orden Prod. / Norma de Reparto</span><span>Insumo (código y producto)</span><span class="cen">¿Decimales?</span><span class="der">Cantidad</span><span>U/M</span><span></span></div>
     <div id="filas"></div>
     <div class="acciones-filas">
       <button class="btn" id="btnAgregar" type="button">＋ Agregar insumo</button>
@@ -312,8 +324,10 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
 function hoyISO(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function fmtFecha(iso) { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return d + '/' + m + '/' + y; }
 // Formato del sistema contable: coma = miles, punto = decimales (1,500.250)
-function fmtCant(n) { const x = Number(n); return x.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(x) ? 0 : 3, maximumFractionDigits: 3 }); }
-function parseCantidad(v) {
+// dec = true: siempre con 4 decimales (5.0000). dec = false/omitido: entero sin decimales, decimal con 4
+function fmtCant(n, dec) { const x = Number(n); return x.toLocaleString('en-US', { minimumFractionDigits: (dec || !Number.isInteger(x)) ? 4 : 0, maximumFractionDigits: 4 }); }
+// conDec: lo que se escogió en "¿Decimales?" (true = Sí, false = No)
+function parseCantidad(v, conDec) {
   const deExcel = typeof v === 'number';   // número de una celda de Excel: ya es exacto
   if (deExcel) v = String(v);
   let s = String(v ?? '').trim().replace(/\s/g, '');
@@ -321,14 +335,16 @@ function parseCantidad(v) {
   // Punto = decimales. Coma = miles, solo en grupos de 3 (1,500 o 1,500.25)
   if (s.includes(',')) {
     // La coma de miles nunca va después de un 0 inicial: "0,500" es un decimal mal escrito, no 500
-    if (!/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) return { err: 'Use punto para decimales (ej: 0.500) y coma solo para miles (ej: 1,500)' };
+    if (!/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) return { err: 'Use punto para decimales (ej: 0.5000) y coma solo para miles (ej: 1,500)' };
     s = s.replace(/,/g, '');
   }
   if (!/^\d+(\.\d+)?$/.test(s)) return { err: 'Cantidad no válida' };
   const dec = (s.split('.')[1] || '');
-  if (dec.length > 3) return { err: 'Máximo 3 decimales' };
-  // Si lleva punto decimal, deben ser exactamente 3 dígitos (0.050, 1.500). Los enteros no llevan punto (5, 1,500)
-  if (!deExcel && s.includes('.') && dec.length !== 3) return { err: 'Use 3 decimales después del punto (ej: 0.050 o 1.500)' };
+  if (dec.length > 4) return { err: 'Máximo 4 decimales' };
+  if (conDec === false && (s.includes('.') && Number(s) % 1 !== 0)) return { err: 'Este insumo va sin decimales. Si lleva decimales, cambie "¿Decimales?" a Sí' };
+  if (conDec === false && s.includes('.')) return { err: 'Escriba la cantidad sin punto (ej: 5 o 1,500)' };
+  // Con decimales: si lleva punto, deben ser exactamente 4 dígitos (0.0500, 1.2500). Un entero se completa solo (5 → 5.0000)
+  if (!deExcel && s.includes('.') && dec.length !== 4) return { err: 'Use 4 decimales después del punto (ej: 0.0500 o 1.2500)' };
   const n = Number(s);
   if (!(n > 0)) return { err: 'Debe ser mayor que 0' };
   if (n > 1000000) return { err: 'Cantidad demasiado grande' };
@@ -418,7 +434,8 @@ const filas = []; // {id, el, codigo, cantTxt}
 function crearFila(datos = {}) {
   if (filas.length >= CONFIG.MAX_FILAS) { toast('Máximo ' + CONFIG.MAX_FILAS + ' insumos por solicitud'); return null; }
   const previa = filas[filas.length - 1];
-  const f = { id: nuevoId(), codigo: '', cantTxt: '', obs: datos.obs != null ? String(datos.obs) : '', orden: datos.orden != null ? String(datos.orden) : (previa ? previa.orden : '') };
+  // dec: null = sin escoger (obligatorio escoger), true = Sí, false = No
+  const f = { id: nuevoId(), codigo: '', cantTxt: '', dec: (datos.dec === true || datos.dec === false) ? datos.dec : null, obs: datos.obs != null ? String(datos.obs) : '', orden: datos.orden != null ? String(datos.orden) : (previa ? previa.orden : '') };
   const el = document.createElement('div');
   el.className = 'fila';
   el.innerHTML = `
@@ -428,6 +445,7 @@ function crearFila(datos = {}) {
       <input class="in-item" placeholder="Escriba el nombre o el código" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
       <ul class="lista" role="listbox" hidden></ul><div class="err"></div><div class="nota-fila" hidden></div></div>
     <div class="f-obs"><label class="m-label">Observación (opcional)</label><input class="in-obs" maxlength="40" placeholder="Observación: talla M, color negro…" autocomplete="off"><div class="err"></div></div>
+    <div class="f-dec"><label class="m-label">¿Decimales?</label><select class="in-dec" aria-label="¿La cantidad lleva decimales?"><option value="">Escoja…</option><option value="no">No</option><option value="si">Sí</option></select><div class="err"></div></div>
     <div class="f-cant"><label class="m-label">Cantidad</label><input class="in-cant" inputmode="decimal" placeholder="0.000" autocomplete="off"><div class="err"></div></div>
     <div class="f-um"><label class="m-label">U/M</label><span class="um">—</span></div>
     <button class="f-del" type="button" aria-label="Quitar insumo" title="Quitar">×</button>`;
@@ -436,6 +454,8 @@ function crearFila(datos = {}) {
   $('#filas').appendChild(el);
   $('.in-orden', el).value = f.orden;
   $('.in-obs', el).value = f.obs;
+  $('.in-dec', el).value = f.dec === null ? '' : (f.dec ? 'si' : 'no'); $('.in-dec', el).classList.toggle('si', f.dec === true);
+  $('.in-cant', el).placeholder = f.dec === null ? '' : (f.dec ? '0.0000' : '0');
   conectarFila(f);
   if (datos.codigo) elegir(f, datos.codigo, false);
   if (datos.cantTxt != null) { f.cantTxt = String(datos.cantTxt); $('.in-cant', el).value = f.cantTxt; }
@@ -472,7 +492,13 @@ function conectarFila(f) {
     if (!f.codigo && inp.value.trim()) { const exacto = POR_CODIGO.get(inp.value.trim()); if (exacto) elegir(f, exacto.c); }
   }, 120));
   cant.addEventListener('input', () => { f.cantTxt = cant.value; limpiarError(cant); guardarBorrador(); actualizarResumen(); });
-  cant.addEventListener('blur', () => { if (!cant.value.trim()) return; const p = parseCantidad(cant.value); if (p.n != null) { cant.value = fmtCant(p.n); f.cantTxt = cant.value; guardarBorrador(); } else mostrarError(cant, p.err); });
+  const revisarCant = () => { if (!cant.value.trim()) return; if (f.dec === null) { mostrarError($('.in-dec', f.el), 'Escoja Sí o No'); return; } const p = parseCantidad(cant.value, f.dec); if (p.n != null) { limpiarError(cant); cant.value = fmtCant(p.n, f.dec); f.cantTxt = cant.value; guardarBorrador(); } else mostrarError(cant, p.err); };
+  cant.addEventListener('blur', revisarCant);
+  const selDec = $('.in-dec', f.el);
+  selDec.addEventListener('change', () => {
+    f.dec = selDec.value === '' ? null : selDec.value === 'si'; selDec.classList.toggle('si', f.dec === true); limpiarError(selDec);
+    cant.placeholder = f.dec === null ? '' : (f.dec ? '0.0000' : '0'); revisarCant(); guardarBorrador();
+  });
   cant.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const k = filas.indexOf(f); if (k === filas.length - 1) { const n = crearFila(); if (n) $('.in-orden', n.el).select(); } else $('.in-orden', filas[k + 1].el).focus(); } });
   $('.f-del', f.el).addEventListener('click', () => quitarFila(f));
 }
@@ -528,8 +554,8 @@ function validar() {
     if (!f.codigo) falla(inp, 'Escoja el insumo de la lista');
     else if (vistos.has(clave)) falla(inp, 'Repetido con la fila ' + (filas.indexOf(vistos.get(clave)) + 1) + ' (misma orden). Sume las cantidades en una sola fila.');
     else vistos.set(clave, f);
-    const p = parseCantidad(f.cantTxt);
-    if (p.err) falla(cant, p.err);
+    if (f.dec === null) falla($('.in-dec', f.el), 'Escoja Sí o No');
+    else { const p = parseCantidad(f.cantTxt, f.dec); if (p.err) falla(cant, p.err); }
   }
   if (primero) { primero.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('Revise los campos marcados en rojo'); }
   return ok;
@@ -542,7 +568,7 @@ function guardarBorrador() {
   borradorT = setTimeout(() => store.set('insumos_borrador', {
     t: Date.now(),
     serie: $('#serie').value, fecha: $('#fecha').value, solicitante: $('#solicitante').value,
-    filas: filas.map(f => ({ orden: f.orden, codigo: f.codigo, obs: f.obs, cantTxt: f.cantTxt }))
+    filas: filas.map(f => ({ orden: f.orden, codigo: f.codigo, obs: f.obs, dec: f.dec, cantTxt: f.cantTxt }))
   }), 250);
 }
 const BORRADOR_MINUTOS = 30; // después de 30 minutos sin tocarlo, el formulario abre limpio
@@ -571,7 +597,7 @@ async function enviar() {
   const sol = {
     uid: nuevoId(), creado: new Date().toISOString(),
     encabezado: { serie: $('#serie').value, fecha: $('#fecha').value, proceso: CONFIG.PROCESO, solicitante: $('#solicitante').value },
-    filas: usadas.map(f => { const i = POR_CODIGO.get(f.codigo); return { id: nuevoId(), orden: f.orden, codigo: i.c, obs: limpiarObs(f.obs), producto: i.n, um: i.u, cantidad: parseCantidad(f.cantTxt).n, confirmada: false }; })
+    filas: usadas.map(f => { const i = POR_CODIGO.get(f.codigo); return { id: nuevoId(), orden: f.orden, codigo: i.c, obs: limpiarObs(f.obs), producto: i.n, um: i.u, cantidad: parseCantidad(f.cantTxt, f.dec).n, dec: f.dec, confirmada: false }; })
   };
   // 1) Se guarda en el dispositivo ANTES de enviar: si algo falla, queda en el panel de pendientes
   const pend = store.get('insumos_pendientes', []); pend.push(sol); store.set('insumos_pendientes', pend);
@@ -673,7 +699,7 @@ function mostrarResultado(sol) {
 }
 // Las 9 columnas exactas del formato RE-INV-004
 // Filas del comprobante: las 9 columnas del formato + Observación después de Producto
-function filasExcel(sol) { const e = sol.encabezado; return sol.filas.map(f => [e.serie, f.soloPdf ? 'N/A' : sol.solicitud, fmtFecha(e.fecha), f.orden, f.codigo, f.producto, f.obs || '', fmtCant(f.cantidad), f.um, e.proceso]); }
+function filasExcel(sol) { const e = sol.encabezado; return sol.filas.map(f => [e.serie, f.soloPdf ? 'N/A' : sol.solicitud, fmtFecha(e.fecha), f.orden, f.codigo, f.producto, f.obs || '', fmtCant(f.cantidad, f.dec), f.um, e.proceso]); }
 function cerrarResultado() { $('#vResultado').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }
 $('#resPdf').addEventListener('click', () => {
   if (!ultimo || !window.jspdf) { comprobantePDF(ultimo); return; }
@@ -777,8 +803,8 @@ $('#archivo').addEventListener('change', async e => {
       if (!/^[A-Za-z0-9-]{1,20}$/.test(ord)) { errores.push(`Fila ${k + 1}: falta la orden o no es válida (${cod})`); continue; }
       if (!POR_CODIGO.has(cod)) { errores.push(`Fila ${k + 1}: el código "${cod}" no está en el listado`); continue; }
       if (ya.has(ord + '|' + cod)) { errores.push(`Fila ${k + 1}: ${cod} está repetido con la orden ${ord}`); continue; }
-      const p = parseCantidad(q); if (p.err) { errores.push(`Fila ${k + 1}: ${p.err.toLowerCase()} (${cod})`); continue; }
-      ya.add(ord + '|' + cod); nuevas.push({ orden: ord, codigo: cod, obs: ob, cantTxt: fmtCant(p.n) });
+      const p = parseCantidad(q, true); if (p.err) { errores.push(`Fila ${k + 1}: ${p.err.toLowerCase()} (${cod})`); continue; }
+      ya.add(ord + '|' + cod); const dc = !Number.isInteger(p.n); nuevas.push({ orden: ord, codigo: cod, obs: ob, dec: dc, cantTxt: fmtCant(p.n, dc) });
     }
     const conDatos = filasConDatos();
     filas.filter(f => !conDatos.includes(f)).forEach(f => { filas.splice(filas.indexOf(f), 1); f.el.remove(); }); // quita filas vacías
